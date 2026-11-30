@@ -4,46 +4,494 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>BCA Labwork | Devansh</title>
+<title>BCA Labwork - Devansh</title>
 <style>
-*{box-sizing:border-box}
-body{margin:0;font-family:Arial;background:#f4f6fb;color:#202938}
-header{background:#172554;color:white;padding:28px 7%;font-size:25px;font-weight:bold}
-main{max-width:1000px;margin:35px auto;padding:20px}
-nav{display:flex;gap:12px;flex-wrap:wrap;margin:20px 0}
-button{padding:12px 18px;border:0;border-radius:7px;background:#2563eb;color:white;cursor:pointer}
-.card{background:white;padding:25px;border-radius:12px;margin:20px 0;box-shadow:0 3px 15px #0001}
-pre{background:#111827;color:#a7f3d0;padding:20px;border-radius:8px;overflow:auto;white-space:pre-wrap}
-h1,h2{color:#1e3a8a}
+body{font-family:Arial,sans-serif;background:#f4f6fb;color:#202938;margin:0;line-height:1.6}
+header{background:#172554;color:white;padding:25px 7%;font-size:25px;font-weight:bold}
+main{max-width:1050px;margin:30px auto;padding:20px}
+h1,h2,h3{color:#1e3a8a}
+.card{background:white;padding:25px;margin:25px 0;border-radius:12px;box-shadow:0 3px 15px #0001}
+pre{background:#111827;color:#d1fae5;padding:20px;border-radius:8px;overflow-x:auto;font-size:14px;line-height:1.6;white-space:pre}
+code{font-family:Consolas,monospace}
+.tag{background:#dbeafe;padding:5px 10px;border-radius:5px}
+footer{text-align:center;padding:25px;background:#172554;color:white}
 </style>
 </head>
 <body>
+
 <header>📚 BCA LABWORK | DEVANSH</header>
+
 <main>
 <h1>Programming Practical Collection</h1>
-<p>Node.js • Express.js • MongoDB</p>
-<nav>
-<button onclick="show('lab15')">Labwork 15</button>
-<button onclick="show('lab16')">Labwork 16</button>
-</nav>
-<section id="lab15" class="card">
-<h2>Labwork 15 - CRUD REST API</h2>
-<p>Node.js, Express.js and MongoDB using Mongoose.</p>
-<p><b>Operations:</b> GET, POST, PATCH, DELETE</p>
-<p>Complete code will be displayed here.</p>
+<p>Node.js | Express.js | MongoDB | Mongoose</p>
+
+<!-- LABWORK 15 -->
+<section class="card">
+<h1>Labwork 15</h1>
+<h3>User CRUD REST API</h3>
+<p><b>Date:</b> 21-09-2026</p>
+
+<h3>Objective</h3>
+<p>Building a REST API using Node.js, Express.js and MongoDB with full CRUD operations using Mongoose and async/await.</p>
+
+<h3>API Operations</h3>
+<p>GET /api/users - Display all users</p>
+<p>GET /api/users/:id - Display a single user</p>
+<p>POST /api/users - Add a new user</p>
+<p>PATCH /api/users/:id - Update user</p>
+<p>DELETE /api/users/:id - Delete user</p>
+
+<h3>Installation</h3>
+<pre><code>npm init -y
+npm install express mongoose
+node index.js</code></pre>
+
+<h3>Complete Code - index.js</h3>
+<pre><code>const express = require("express");
+const app = express();
+const PORT = 7000;
+const mongoose = require("mongoose");
+
+// Middleware - Plugins
+app.use(express.urlencoded({ extended: false }));
+
+// Connection
+mongoose
+ .connect("mongodb://127.0.0.1:27017/userDb")
+ .then(() => console.log("MongoDB Connected. "))
+ .catch((err) => console.log("Mongodb Error: ", err));
+
+// User Schema
+const userSchema = new mongoose.Schema(
+ {
+   firstName: {
+     type: String,
+     required: true,
+   },
+   lastName: {
+     type: String,
+     required: true,
+   },
+   email: {
+     type: String,
+     required: true,
+     unique: true,
+   },
+   gender: {
+     type: String,
+     required: true,
+   },
+   jobTitle: {
+     type: String,
+   },
+ },
+ {
+   versionKey: false,
+ }
+);
+
+// Model
+const User = mongoose.model("users", userSchema);
+
+// APIs
+app.get("/api/users", async(req, res) => {
+ const allDbUsers = await User.find();
+ return res.status(200).json(allDbUsers);
+});
+
+app.post("/api/users", async (req, res) => {
+ const body = req.body;
+
+ if (
+    !body ||
+    !body.first_name ||
+    !body.last_name ||
+    !body.email ||
+    !body.gender ||
+    !body.job_title
+ ){
+    return res.status(400).json({
+      msg: "All fields are required."
+    });
+ }
+
+ const result = await User.create({
+    firstName: body.first_name,
+    lastName: body.last_name,
+    email: body.email,
+    gender: body.gender,
+    jobTitle: body.job_title,
+ });
+
+ return res.status(201).json({
+   msg: "Successfully created.",
+   user: result
+ });
+});
+
+app
+ .route("/api/users/:id")
+ .get(async(req, res) => {
+   const user = await User.findById(req.params.id);
+
+   if(!user) {
+     return res.status(404).json({
+       msg: "User not found."
+     });
+   }
+
+   return res.status(200).json(user);
+ })
+ .patch(async (req, res) => {
+   const user = await User.findByIdAndUpdate(
+     req.params.id,
+     req.body
+   );
+
+   if (!user) {
+     return res.status(404).json({
+       msg: "User not found."
+     });
+   }
+
+   return res.status(200).json({
+     msg: "Updated Successfully",
+     userId: user._id
+   });
+ })
+ .delete(async(req, res) => {
+   const user = await User.findByIdAndDelete(req.params.id);
+
+   if (!user) {
+     return res.status(404).json({
+       msg: "User not found."
+     });
+   }
+
+   return res.status(200).json({
+     msg: "Deleted Successfully.",
+     userId: user._id
+   });
+});
+
+// Start Server
+app.listen(PORT, () =>
+ console.log(`Server started at PORT : ${PORT}`)
+);</code></pre>
+
+<h3>Postman Testing</h3>
+<pre><code>POST http://localhost:7000/api/users
+
+{
+ "first_name": "Amit",
+ "last_name": "Patel",
+ "email": "amit.patel@example.com",
+ "gender": "Male",
+ "job_title": "Web Developer"
+}
+
+GET    http://localhost:7000/api/users
+GET    http://localhost:7000/api/users/&lt;id&gt;
+
+PATCH  http://localhost:7000/api/users/&lt;id&gt;
+
+{
+ "jobTitle": "Full Stack Developer"
+}
+
+DELETE http://localhost:7000/api/users/&lt;id&gt;</code></pre>
+
+<h3>MongoDB Verification</h3>
+<pre><code>mongosh
+use userDb
+show collections
+db.users.find()
+db.users.countDocuments()</code></pre>
 </section>
-<section id="lab16" class="card" style="display:none">
-<h2>Labwork 16 - MVC Architecture</h2>
-<p>User CRUD REST API using MVC Architecture.</p>
-<p><b>Files:</b> Model, Controller, Routes, Middleware, Connection and Index.</p>
-<p>Complete code will be displayed here.</p>
+
+<!-- LABWORK 16 -->
+<section class="card">
+<h1>Labwork 16</h1>
+<h3>User CRUD REST API Using MVC Architecture</h3>
+<p><b>Date:</b> 24-09-2026</p>
+
+<h3>Objective</h3>
+<p>Convert the User CRUD REST API of Labwork 15 into an MVC project using Node.js, Express.js and Mongoose.</p>
+
+<h3>Folder Structure</h3>
+<pre><code>UserMVC/
+├── controller/
+│   └── userController.js
+├── models/
+│   └── userModel.js
+├── middleware/
+│   └── middleware.js
+├── routes/
+│   └── userRoutes.js
+├── views/
+├── connection.js
+├── index.js
+├── .env
+└── package.json</code></pre>
+
+<h3>Installation Commands</h3>
+<pre><code>npm init -y
+npm install express mongoose dotenv
+node index.js</code></pre>
+
+<h3>1. .env</h3>
+<p>Stores server port and MongoDB connection details.</p>
+<pre><code>PORT=7000
+MONGO_URI=mongodb://127.0.0.1:27017/userDb</code></pre>
+
+<h3>2. connection.js</h3>
+<p>Connects the application to MongoDB using Mongoose.</p>
+<pre><code>const mongoose = require("mongoose");
+
+async function connectMongoDb(url){
+ return mongoose.connect(url)
+ .then(() => console.log("MongoDB connected successfully"));
+}
+
+module.exports = { connectMongoDb };</code></pre>
+
+<h3>3. models/userModel.js</h3>
+<p>Defines the User Schema and creates the User Model.</p>
+<pre><code>const mongoose = require("mongoose");
+
+// Schema
+const userSchema = new mongoose.Schema(
+ {
+   firstName: {
+     type: String,
+     required: true,
+   },
+   lastName: {
+     type: String,
+     required: true,
+   },
+   email: {
+     type: String,
+     required: true,
+     unique: true,
+   },
+   gender: {
+     type: String,
+     required: true,
+   },
+   jobTitle: {
+     type: String,
+     required: true,
+   },
+ },
+ {
+   versionKey: false,
+   timestamps: true
+ }
+);
+
+// Model
+const User = mongoose.model("users", userSchema);
+
+module.exports = User;</code></pre>
+
+<h3>4. controller/userController.js</h3>
+<p>Contains functions to create, read, update and delete users.</p>
+<pre><code>const User = require("../models/userModel");
+
+async function createNewUser(req, res) {
+  const body = req.body;
+  console.log("Request body: ", body);
+
+  if (
+    !body ||
+    !body.firstName ||
+    !body.lastName ||
+    !body.email ||
+    !body.gender ||
+    !body.jobTitle
+  ){
+    return res.status(404).json({
+      msg: "All fields are required."
+    });
+  }
+
+  User.create({
+    firstName: body.firstName,
+    lastName: body.lastName,
+    email: body.email,
+    gender: body.gender,
+    jobTitle: body.jobTitle,
+  });
+
+  return res.status(201).json({
+    msg: "User Created Successfully."
+  });
+}
+
+async function getAllUsers(req, res) {
+  const allUser = await User.find();
+  return res.status(200).json(allUser);
+}
+
+async function getUserById(req, res) {
+  const user = await User.findById(req.params.id);
+  return res.status(200).json(user);
+}
+
+async function updateUserById(req, res) {
+  const user = await User.findByIdAndUpdate(
+    req.params.id,
+    req.body
+  );
+
+  return res.status(200).json({
+    msg: "User updated Successfully.",
+    user: user
+  });
+}
+
+async function deleteUserById(req, res) {
+  const user = await User.findByIdAndDelete(req.params.id);
+
+  return res.status(200).json({
+    msg: "User deleted successfully."
+  });
+}
+
+module.exports = {
+  createNewUser,
+  getAllUsers,
+  getUserById,
+  updateUserById,
+  deleteUserById
+};</code></pre>
+
+<h3>5. middleware/middleware.js</h3>
+<p>Logs HTTP request details into a file.</p>
+<pre><code>const fs = require("fs");
+
+function logReqRes(filename) {
+  return (req, res, next) => {
+    fs.appendFile(
+      filename,
+      `\n${Date.now()} -- ${req.method} -- ${req.url}`,
+      (err, data) => {
+        next();
+      },
+    );
+  };
+}
+
+module.exports = {
+  logReqRes
+};</code></pre>
+
+<h3>6. routes/userRoutes.js</h3>
+<p>Defines all User API routes and connects them with controller functions.</p>
+<pre><code>const express = require("express");
+const router = express.Router();
+
+const {
+  createNewUser,
+  getAllUsers,
+  getUserById,
+  updateUserById,
+  deleteUserById,
+} = require("../controllers/userController");
+
+router.route("/users")
+ .post(createNewUser)
+ .get(getAllUsers);
+
+router
+ .route("/users/:id")
+ .get(getUserById)
+ .patch(updateUserById)
+ .delete(deleteUserById);
+
+module.exports = router;</code></pre>
+
+<h3>7. index.js</h3>
+<p>Main server file that connects MongoDB, loads middleware and registers routes.</p>
+<pre><code>const express = require('express');
+const app = express();
+
+const PORT = 3000;
+
+const { logReqRes } =
+ require("./middlewares/middleware.js");
+
+const { connectMongoDb } =
+ require("./connection.js");
+
+const router = require("./routes/userRoutes.js");
+
+app.use(logReqRes("log.txt"));
+app.use(express.json());
+
+connectMongoDb("mongodb://127.0.0.1:27017/userDb");
+
+app.use("/api", router);
+
+app.listen(PORT, () =>
+ console.log(`Server Started at port ${PORT}`)
+);</code></pre>
+
+<h3>Postman Testing</h3>
+<p>Body type for POST and PATCH: Body → raw → JSON</p>
+
+<pre><code>POST http://localhost:7000/api/users
+
+{
+ "firstName": "Amit",
+ "lastName": "Patel",
+ "email": "amit.patel@example.com",
+ "gender": "Male",
+ "jobTitle": "Web Developer"
+}
+
+GET    http://localhost:7000/api/users
+GET    http://localhost:7000/api/users/&lt;id&gt;
+
+PATCH  http://localhost:7000/api/users/&lt;id&gt;
+
+{
+ "jobTitle": "Full Stack Developer"
+}
+
+DELETE http://localhost:7000/api/users/&lt;id&gt;</code></pre>
+
+<h3>MongoDB Verification</h3>
+<pre><code>mongosh
+use userDb
+show collections
+db.users.find()
+db.users.countDocuments()</code></pre>
+
+<h3>MVC Architecture Definitions</h3>
+<p><b>Model:</b> Handles database schema and data.</p>
+<p><b>View:</b> Represents the user interface.</p>
+<p><b>Controller:</b> Handles application logic and requests.</p>
+<p><b>Routes:</b> Defines API endpoints.</p>
+<p><b>Middleware:</b> Processes requests before they reach controllers.</p>
+
+<h3>Important Notes from Original Lab Manual</h3>
+<p>The original Labwork 16 manual has some path and port differences:</p>
+<ul>
+<li>Folder structure says controller/, but route imports controllers/.</li>
+<li>Folder structure says middleware/, but index imports middlewares/.</li>
+<li>.env specifies PORT=7000, while index.js specifies PORT=3000.</li>
+<li>The Postman examples use port 7000.</li>
+</ul>
+<p>These differences are retained from the supplied practical manual and should be aligned before running the project.</p>
 </section>
 </main>
-<script>
-function show(id){
-document.getElementById('lab15').style.display=id==='lab15'?'block':'none';
-document.getElementById('lab16').style.display=id==='lab16'?'block':'none';
-}
-</script>
+
+<footer>
+BCA LABWORK | DEVANSH<br>
+Node.js • Express.js • MongoDB
+</footer>
+
 </body>
 </html>
